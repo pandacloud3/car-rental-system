@@ -1,14 +1,14 @@
 # Python
+backend/venv/
 __pycache__/
-venv/
-.venv/
 *.pyc
-
-# Node/React
-node_modules/
-dist/
-build/
-
-# Загальне
 .env
+
+# Node / React
+frontend/node_modules/
+frontend/dist/
+
+# IDE / OS
+.vscode/
+.idea/
 .DS_Store
