@@ -1,5 +1,16 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, CheckCircle2, Clock, History, LogIn, ShieldCheck } from 'lucide-react';
+import {
+  AlertTriangle,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  History,
+  LogIn,
+  MapPin,
+  Phone,
+  ShieldCheck,
+  User,
+} from 'lucide-react';
 import { api, formatMoney } from '../api/api';
 
 const STATUS_BADGE = {
@@ -27,10 +38,10 @@ export default function ClientHistoryView({ currentClient, onRequireAuth }) {
   if (!currentClient) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
-        <History className="mx-auto h-10 w-10 text-slate-400" />
-        <h2 className="mt-3 text-lg font-bold text-slate-900">Увійдіть, щоб побачити свої звернення</h2>
+        <User className="mx-auto h-10 w-10 text-slate-400" />
+        <h2 className="mt-3 text-lg font-bold text-slate-900">Особистий кабінет клієнта</h2>
         <p className="mt-1 text-sm text-slate-500">
-          Історія угод, статуси застав та штрафів доступні лише авторизованому клієнту.
+          Увійдіть або зареєструйтеся, щоб переглядати свій профіль, активні застави та історію звернень.
         </p>
         <button
           onClick={onRequireAuth}
@@ -42,16 +53,64 @@ export default function ClientHistoryView({ currentClient, onRequireAuth }) {
     );
   }
 
+  const activeCount = rentals.filter((r) => r.status === 'ACTIVE').length;
+  const totalSpent = rentals.reduce((acc, r) => acc + Number(r.total_cost || 0), 0);
+  const totalFines = rentals.reduce(
+    (acc, r) => acc + (r.fines || []).reduce((s, f) => s + Number(f.amount || 0), 0),
+    0
+  );
+  const registeredDate = currentClient.created_at
+    ? new Date(currentClient.created_at).toLocaleDateString('uk-UA')
+    : '—';
+
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="flex items-center gap-2 text-xl font-bold text-slate-900">
-          <History className="h-5 w-5 text-indigo-600" /> Мої звернення
-        </h2>
-        <p className="mt-0.5 text-sm text-slate-500">
-          {currentClient.full_name} · {currentClient.phone} · {currentClient.address}
-        </p>
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-4">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700">
+              <User className="h-7 w-7" />
+            </div>
+            <div>
+              <h2 className="text-xl font-bold text-slate-900">{currentClient.full_name}</h2>
+              <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
+                <span className="inline-flex items-center gap-1">
+                  <Phone className="h-3.5 w-3.5" /> {currentClient.phone}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="h-3.5 w-3.5" /> {currentClient.address}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Calendar className="h-3.5 w-3.5" /> Клієнт із {registeredDate}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-100 pt-5 sm:grid-cols-4">
+          <div className="rounded-xl bg-slate-50 p-3.5">
+            <div className="text-xs text-slate-500">Усього звернень</div>
+            <div className="mt-1 text-xl font-bold text-slate-900">{rentals.length}</div>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-3.5">
+            <div className="text-xs text-slate-500">Активних прокатів</div>
+            <div className="mt-1 text-xl font-bold text-indigo-600">{activeCount}</div>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-3.5">
+            <div className="text-xs text-slate-500">Загальна сума</div>
+            <div className="mt-1 text-xl font-bold text-slate-900">{formatMoney(totalSpent)}</div>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-3.5">
+            <div className="text-xs text-slate-500">Сума штрафів</div>
+            <div className="mt-1 text-xl font-bold text-red-600">{formatMoney(totalFines)}</div>
+          </div>
+        </div>
       </div>
+
+      <h3 className="flex items-center gap-2 text-lg font-bold text-slate-900">
+        <History className="h-5 w-5 text-indigo-600" /> Історія звернень
+      </h3>
 
       {loading ? (
         <div className="py-12 text-center text-slate-500">Завантаження історії...</div>
@@ -71,9 +130,9 @@ export default function ClientHistoryView({ currentClient, onRequireAuth }) {
                     <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
                       Угода #{r.id}
                     </span>
-                    <h3 className="text-lg font-bold text-slate-900">
+                    <h4 className="text-lg font-bold text-slate-900">
                       {r.car ? `${r.car.brand} ${r.car.model} (${r.car.year})` : `Авто #${r.car_id}`}
-                    </h3>
+                    </h4>
                   </div>
                   <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${badge.cls}`}>
                     <Icon className="h-3.5 w-3.5" /> {badge.label}

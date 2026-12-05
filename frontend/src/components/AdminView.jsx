@@ -1,5 +1,17 @@
 import { useEffect, useState } from 'react';
-import { BarChart3, Car, ClipboardCheck, Plus, RotateCcw, Trash2, X } from 'lucide-react';
+import {
+  BarChart3,
+  Car,
+  ClipboardCheck,
+  Lock,
+  LogOut,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Trash2,
+  Users,
+  X,
+} from 'lucide-react';
 import { api, formatMoney } from '../api/api';
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
@@ -12,17 +24,25 @@ const EMPTY_CAR = {
   car_value: '',
   daily_rate: '',
   deposit_amount: '',
+  image_url: '',
 };
 
-export default function AdminView() {
+export default function AdminView({ isAdmin, onAdminAuthChange }) {
+  const [adminLogin, setAdminLogin] = useState('');
+  const [adminPass, setAdminPass] = useState('');
+  const [loginError, setLoginError] = useState('');
+
   const [subTab, setSubTab] = useState('rentals');
   const [cars, setCars] = useState([]);
+  const [clients, setClients] = useState([]);
   const [rentals, setRentals] = useState([]);
   const [occupancyReport, setOccupancyReport] = useState(null);
   const [financialReport, setFinancialReport] = useState(null);
   const [error, setError] = useState('');
 
   const [newCar, setNewCar] = useState(EMPTY_CAR);
+  const [editCar, setEditCar] = useState(null);
+
   const [returnModal, setReturnModal] = useState(null);
   const [actualDate, setActualDate] = useState(todayISO());
   const [damageFines, setDamageFines] = useState([]);
@@ -30,13 +50,15 @@ export default function AdminView() {
   const loadAll = async () => {
     setError('');
     try {
-      const [carsData, rentalsData, occData, finData] = await Promise.all([
+      const [carsData, clientsData, rentalsData, occData, finData] = await Promise.all([
         api.getCars(),
+        api.getClients(),
         api.getRentals(),
         api.getOccupancyReport(),
         api.getFinancialReport(),
       ]);
       setCars(carsData);
+      setClients(clientsData);
       setRentals(rentalsData);
       setOccupancyReport(occData);
       setFinancialReport(finData);
@@ -46,21 +68,102 @@ export default function AdminView() {
   };
 
   useEffect(() => {
-    loadAll();
-  }, []);
+    if (isAdmin) loadAll();
+  }, [isAdmin]);
+
+  const handleAdminSubmit = (e) => {
+    e.preventDefault();
+    if (adminLogin.trim() === 'admin' && adminPass === 'admin123') {
+      setLoginError('');
+      setAdminLogin('');
+      setAdminPass('');
+      onAdminAuthChange(true);
+    } else {
+      setLoginError('Невірний логін або пароль адміністратора.');
+    }
+  };
+
+  if (!isAdmin) {
+    return (
+      <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-white">
+          <Lock className="h-6 w-6" />
+        </div>
+        <h2 className="mt-4 text-center text-xl font-bold text-slate-900">Вхід для адміністратора</h2>
+        <p className="mt-1 text-center text-sm text-slate-500">
+          Доступ до керування автопарком, повернень і фінансових звітів захищено.
+        </p>
+
+        <form onSubmit={handleAdminSubmit} className="mt-6 space-y-4">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-600">Логін</label>
+            <input
+              required
+              placeholder="admin"
+              value={adminLogin}
+              onChange={(e) => setAdminLogin(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-600">Пароль</label>
+            <input
+              required
+              type="password"
+              placeholder="••••••••"
+              value={adminPass}
+              onChange={(e) => setAdminPass(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+            />
+          </div>
+          {loginError && <p className="text-xs text-red-600">{loginError}</p>}
+          <button
+            type="submit"
+            className="w-full rounded-xl bg-slate-900 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"
+          >
+            Увійти в адмін-панель
+          </button>
+        </form>
+      </div>
+    );
+  }
 
   const handleAddCar = async (e) => {
     e.preventDefault();
     setError('');
     try {
       await api.createCar({
-        ...newCar,
+        brand: newCar.brand,
+        model: newCar.model,
+        car_type: newCar.car_type,
         year: Number(newCar.year),
         car_value: Number(newCar.car_value),
         daily_rate: Number(newCar.daily_rate),
         deposit_amount: Number(newCar.deposit_amount),
+        image_url: newCar.image_url.trim() || null,
       });
       setNewCar(EMPTY_CAR);
+      loadAll();
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const handleEditCarSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    try {
+      await api.updateCar(editCar.id, {
+        brand: editCar.brand,
+        model: editCar.model,
+        car_type: editCar.car_type,
+        year: Number(editCar.year),
+        car_value: Number(editCar.car_value),
+        daily_rate: Number(editCar.daily_rate),
+        deposit_amount: Number(editCar.deposit_amount),
+        image_url: editCar.image_url?.trim() || null,
+      });
+      setEditCar(null);
       loadAll();
     } catch (err) {
       setError(err.message);
@@ -98,24 +201,34 @@ export default function AdminView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap gap-2">
-        {[
-          { id: 'rentals', label: 'Угоди та повернення', icon: ClipboardCheck },
-          { id: 'cars', label: 'Керування автопарком', icon: Car },
-          { id: 'reports', label: 'Аналітичні звіти', icon: BarChart3 },
-        ].map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            onClick={() => setSubTab(id)}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
-              subTab === id
-                ? 'bg-slate-900 text-white shadow-sm'
-                : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-            }`}
-          >
-            <Icon className="h-4 w-4" /> {label}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {[
+            { id: 'rentals', label: 'Угоди та повернення', icon: ClipboardCheck },
+            { id: 'cars', label: 'Автопарк', icon: Car },
+            { id: 'clients', label: 'Клієнти', icon: Users },
+            { id: 'reports', label: 'Аналітичні звіти', icon: BarChart3 },
+          ].map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              onClick={() => setSubTab(id)}
+              className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+                subTab === id
+                  ? 'bg-slate-900 text-white shadow-sm'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <Icon className="h-4 w-4" /> {label}
+            </button>
+          ))}
+        </div>
+
+        <button
+          onClick={() => onAdminAuthChange(false)}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+        >
+          <LogOut className="h-3.5 w-3.5" /> Вийти з адмінки
+        </button>
       </div>
 
       {error && (
@@ -189,7 +302,7 @@ export default function AdminView() {
                             }}
                             className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
                           >
-                            <RotateCcw className="h-3.5 w-3.5" /> Прийняти авто
+                            <RotateCcw className="h-3.5 w-3.5" /> Оформити повернення
                           </button>
                         )}
                       </td>
@@ -291,14 +404,24 @@ export default function AdminView() {
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
-              <div className="flex items-end">
-                <button
-                  type="submit"
-                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-                >
-                  <Plus className="h-4 w-4" /> Додати авто
-                </button>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-600">Фото авто (URL, опціонально)</label>
+                <input
+                  type="url"
+                  placeholder="https://..."
+                  value={newCar.image_url}
+                  onChange={(e) => setNewCar({ ...newCar, image_url: e.target.value })}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
               </div>
+            </div>
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              >
+                <Plus className="h-4 w-4" /> Додати авто
+              </button>
             </div>
           </form>
 
@@ -311,7 +434,7 @@ export default function AdminView() {
                   <th className="px-4 py-3">Тариф / доба</th>
                   <th className="px-4 py-3">Застава</th>
                   <th className="px-4 py-3">Статус</th>
-                  <th className="px-4 py-3 text-right">Видалити</th>
+                  <th className="px-4 py-3 text-right">Дії</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -331,16 +454,61 @@ export default function AdminView() {
                       </span>
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <button
-                        onClick={() => handleDeleteCar(car.id)}
-                        className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                        title="Видалити авто"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          onClick={() => setEditCar({ ...car, image_url: car.image_url || '' })}
+                          className="rounded-lg p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"
+                          title="Редагувати авто"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteCar(car.id)}
+                          className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                          title="Видалити авто"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {subTab === 'clients' && (
+        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                  <th className="px-4 py-3">#</th>
+                  <th className="px-4 py-3">ПІБ</th>
+                  <th className="px-4 py-3">Телефон</th>
+                  <th className="px-4 py-3">Адреса</th>
+                  <th className="px-4 py-3">Дата реєстрації</th>
+                  <th className="px-4 py-3 text-right">Угод</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {clients.map((cl) => {
+                  const count = rentals.filter((r) => r.client_id === cl.id).length;
+                  return (
+                    <tr key={cl.id} className="hover:bg-slate-50/60">
+                      <td className="px-4 py-3 font-semibold">#{cl.id}</td>
+                      <td className="px-4 py-3 font-medium text-slate-900">{cl.full_name}</td>
+                      <td className="px-4 py-3 text-slate-600">{cl.phone}</td>
+                      <td className="px-4 py-3 text-slate-600">{cl.address}</td>
+                      <td className="px-4 py-3 text-xs text-slate-500">
+                        {new Date(cl.created_at).toLocaleDateString('uk-UA')}
+                      </td>
+                      <td className="px-4 py-3 text-right font-semibold">{count}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -428,13 +596,93 @@ export default function AdminView() {
         </div>
       )}
 
+      {editCar && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
+          <form onSubmit={handleEditCarSubmit} className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-bold text-slate-900">
+                Редагувати: {editCar.brand} {editCar.model}
+              </h3>
+              <button type="button" onClick={() => setEditCar(null)} className="text-slate-400 hover:text-slate-600">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-600">Марка</label>
+                <input
+                  required
+                  value={editCar.brand}
+                  onChange={(e) => setEditCar({ ...editCar, brand: e.target.value })}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-600">Модель</label>
+                <input
+                  required
+                  value={editCar.model}
+                  onChange={(e) => setEditCar({ ...editCar, model: e.target.value })}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-600">Тариф за добу (грн)</label>
+                <input
+                  required
+                  type="number"
+                  value={editCar.daily_rate}
+                  onChange={(e) => setEditCar({ ...editCar, daily_rate: e.target.value })}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-600">Застава (грн)</label>
+                <input
+                  required
+                  type="number"
+                  value={editCar.deposit_amount}
+                  onChange={(e) => setEditCar({ ...editCar, deposit_amount: e.target.value })}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div className="col-span-2">
+                <label className="mb-1 block text-xs font-medium text-slate-600">Посилання на фото авто (URL)</label>
+                <input
+                  type="url"
+                  placeholder="https://..."
+                  value={editCar.image_url}
+                  onChange={(e) => setEditCar({ ...editCar, image_url: e.target.value })}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+            <div className="flex gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setEditCar(null)}
+                className="w-1/3 rounded-xl border border-slate-300 py-2 text-sm font-medium text-slate-700"
+              >
+                Скасувати
+              </button>
+              <button
+                type="submit"
+                className="w-2/3 rounded-xl bg-indigo-600 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              >
+                Зберегти зміни
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
       {returnModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
           <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl space-y-4">
             <div className="flex items-start justify-between">
               <div>
                 <h3 className="text-lg font-bold text-slate-900">
-                  Повернення авто (Угода #{returnModal.id})
+                  Оформлення повернення (Угода #{returnModal.id})
                 </h3>
                 <p className="text-sm text-slate-500">
                   Очікувана дата: {returnModal.expected_return_date} · Застава: {formatMoney(returnModal.deposit_paid)}

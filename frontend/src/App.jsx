@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { CarFront, History, LogIn, LogOut, Shield, User, X } from 'lucide-react';
+import { CarFront, LogIn, LogOut, Shield, User, X } from 'lucide-react';
 import { api } from './api/api';
 import CatalogView from './components/CatalogView';
 import ClientHistoryView from './components/ClientHistoryView';
 import AdminView from './components/AdminView';
 
-const STORAGE_KEY = 'pandacars_client';
+const CLIENT_KEY = 'pandacars_client';
+const ADMIN_KEY = 'pandacars_admin';
 
 const loadSavedClient = () => {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(CLIENT_KEY);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -19,6 +20,8 @@ const loadSavedClient = () => {
 export default function App() {
   const [activeTab, setActiveTab] = useState('catalog');
   const [currentClient, setCurrentClient] = useState(loadSavedClient);
+  const [isAdmin, setIsAdmin] = useState(() => sessionStorage.getItem(ADMIN_KEY) === 'true');
+
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authMode, setAuthMode] = useState('login');
   const [loginPhone, setLoginPhone] = useState('');
@@ -28,9 +31,18 @@ export default function App() {
   const saveClient = (client) => {
     setCurrentClient(client);
     if (client) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(client));
+      localStorage.setItem(CLIENT_KEY, JSON.stringify(client));
     } else {
-      localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(CLIENT_KEY);
+    }
+  };
+
+  const handleAdminAuthChange = (status) => {
+    setIsAdmin(status);
+    if (status) {
+      sessionStorage.setItem(ADMIN_KEY, 'true');
+    } else {
+      sessionStorage.removeItem(ADMIN_KEY);
     }
   };
 
@@ -88,7 +100,7 @@ export default function App() {
           <nav className="flex items-center gap-1 rounded-xl bg-slate-100 p-1">
             {[
               { id: 'catalog', label: 'Каталог авто', icon: CarFront },
-              { id: 'history', label: 'Мої звернення', icon: History },
+              { id: 'profile', label: 'Мій профіль', icon: User },
               { id: 'admin', label: 'Адмін-панель', icon: Shield },
             ].map(({ id, label, icon: Icon }) => (
               <button
@@ -109,14 +121,16 @@ export default function App() {
           <div>
             {currentClient ? (
               <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">
+                <button
+                  onClick={() => setActiveTab('profile')}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+                >
                   <User className="h-3.5 w-3.5 text-indigo-600" />
                   {currentClient.full_name}
-                </span>
+                </button>
                 <button
                   onClick={() => saveClient(null)}
                   className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100"
-                  title="Вийти з акаунта"
                 >
                   <LogOut className="h-3.5 w-3.5" /> Вийти
                 </button>
@@ -137,10 +151,12 @@ export default function App() {
         {activeTab === 'catalog' && (
           <CatalogView currentClient={currentClient} onRequireAuth={() => openAuth('register')} />
         )}
-        {activeTab === 'history' && (
+        {activeTab === 'profile' && (
           <ClientHistoryView currentClient={currentClient} onRequireAuth={() => openAuth('login')} />
         )}
-        {activeTab === 'admin' && <AdminView />}
+        {activeTab === 'admin' && (
+          <AdminView isAdmin={isAdmin} onAdminAuthChange={handleAdminAuthChange} />
+        )}
       </main>
 
       {authModalOpen && (

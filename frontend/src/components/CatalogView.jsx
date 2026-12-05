@@ -15,6 +15,7 @@ export default function CatalogView({ currentClient, onRequireAuth }) {
   const [cars, setCars] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState({ car_type: '', brand: '', available: '', sort_by: '' });
+  const [brokenImages, setBrokenImages] = useState({});
 
   const [bookingCar, setBookingCar] = useState(null);
   const [issueDate, setIssueDate] = useState(todayISO());
@@ -86,9 +87,7 @@ export default function CatalogView({ currentClient, onRequireAuth }) {
       <div className="rounded-2xl bg-slate-900 p-6 text-white shadow-md">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
-              Автопарк PandaCars
-            </h1>
+            <h1 className="text-2xl font-bold tracking-tight md:text-3xl">Автопарк PandaCars</h1>
             <p className="mt-1 text-sm text-slate-300">
               Оберіть автомобіль та дати поїздки — вартість оренди і застава розраховуються автоматично.
             </p>
@@ -170,72 +169,84 @@ export default function CatalogView({ currentClient, onRequireAuth }) {
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {cars.map((car) => (
-            <div
-              key={car.id}
-              className="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md"
-            >
-              <div>
-                <div className="relative flex h-36 items-center justify-center bg-gradient-to-br from-slate-100 to-indigo-50 p-4">
-                  <Car className="h-16 w-16 text-slate-400" />
-                  <span className="absolute left-3 top-3 rounded-lg bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-700 shadow-sm">
-                    {car.car_type}
-                  </span>
-                  <span
-                    className={`absolute right-3 top-3 rounded-lg px-2.5 py-1 text-xs font-semibold ${
+          {cars.map((car) => {
+            const hasImage = car.image_url && !brokenImages[car.id];
+            return (
+              <div
+                key={car.id}
+                className="flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md"
+              >
+                <div>
+                  <div className="relative flex h-44 items-center justify-center overflow-hidden bg-gradient-to-br from-slate-100 to-indigo-50">
+                    {hasImage ? (
+                      <img
+                        src={car.image_url}
+                        alt={`${car.brand} ${car.model}`}
+                        onError={() => setBrokenImages((prev) => ({ ...prev, [car.id]: true }))}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <Car className="h-16 w-16 text-slate-400" />
+                    )}
+                    <span className="absolute left-3 top-3 rounded-lg bg-white/90 px-2.5 py-1 text-xs font-semibold text-slate-700 shadow-sm">
+                      {car.car_type}
+                    </span>
+                    <span
+                      className={`absolute right-3 top-3 rounded-lg px-2.5 py-1 text-xs font-semibold shadow-sm ${
+                        car.is_available
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : 'bg-amber-100 text-amber-800'
+                      }`}
+                    >
+                      {car.is_available ? 'Вільне' : 'У прокаті'}
+                    </span>
+                  </div>
+
+                  <div className="p-5">
+                    <div className="flex items-baseline justify-between">
+                      <h3 className="text-lg font-bold text-slate-900">
+                        {car.brand} {car.model}
+                      </h3>
+                      <span className="text-sm font-medium text-slate-500">{car.year} р.</span>
+                    </div>
+
+                    <div className="mt-4 space-y-2 border-t border-slate-100 pt-3 text-sm">
+                      <div className="flex justify-between text-slate-600">
+                        <span>Тариф за добу:</span>
+                        <span className="font-bold text-slate-900">{formatMoney(car.daily_rate)}</span>
+                      </div>
+                      <div className="flex justify-between text-slate-600">
+                        <span>Заставна сума:</span>
+                        <span className="font-medium text-slate-800">{formatMoney(car.deposit_amount)}</span>
+                      </div>
+                      <div className="flex justify-between text-xs text-slate-500">
+                        <span>Вартість авто:</span>
+                        <span>{Number(car.car_value).toLocaleString('uk-UA')} $</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="px-5 pb-5">
+                  <button
+                    disabled={!car.is_available}
+                    onClick={() => {
+                      setBookingCar(car);
+                      setIssueDate(todayISO());
+                      setReturnDate(addDaysISO(3));
+                    }}
+                    className={`w-full rounded-xl py-2.5 text-sm font-semibold transition ${
                       car.is_available
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-amber-100 text-amber-800'
+                        ? 'bg-indigo-600 text-white hover:bg-indigo-700'
+                        : 'cursor-not-allowed bg-slate-100 text-slate-400'
                     }`}
                   >
-                    {car.is_available ? 'Вільне' : 'У прокаті'}
-                  </span>
-                </div>
-
-                <div className="p-5">
-                  <div className="flex items-baseline justify-between">
-                    <h3 className="text-lg font-bold text-slate-900">
-                      {car.brand} {car.model}
-                    </h3>
-                    <span className="text-sm font-medium text-slate-500">{car.year} р.</span>
-                  </div>
-
-                  <div className="mt-4 space-y-2 border-t border-slate-100 pt-3 text-sm">
-                    <div className="flex justify-between text-slate-600">
-                      <span>Тариф за добу:</span>
-                      <span className="font-bold text-slate-900">{formatMoney(car.daily_rate)}</span>
-                    </div>
-                    <div className="flex justify-between text-slate-600">
-                      <span>Заставна сума:</span>
-                      <span className="font-medium text-slate-800">{formatMoney(car.deposit_amount)}</span>
-                    </div>
-                    <div className="flex justify-between text-xs text-slate-500">
-                      <span>Вартість авто:</span>
-                      <span>{Number(car.car_value).toLocaleString('uk-UA')} $</span>
-                    </div>
-                  </div>
+                    {car.is_available ? 'Розрахувати та забронювати' : 'Зараз недоступне'}
+                  </button>
                 </div>
               </div>
-
-              <div className="px-5 pb-5">
-                <button
-                  disabled={!car.is_available}
-                  onClick={() => {
-                    setBookingCar(car);
-                    setIssueDate(todayISO());
-                    setReturnDate(addDaysISO(3));
-                  }}
-                  className={`w-full rounded-xl py-2.5 text-sm font-semibold transition ${
-                    car.is_available
-                      ? 'bg-indigo-600 text-white hover:bg-indigo-700'
-                      : 'cursor-not-allowed bg-slate-100 text-slate-400'
-                  }`}
-                >
-                  {car.is_available ? 'Розрахувати та забронювати' : 'Зараз недоступне'}
-                </button>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
