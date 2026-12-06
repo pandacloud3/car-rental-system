@@ -3,7 +3,6 @@ import {
   BarChart3,
   Car,
   ClipboardCheck,
-  Lock,
   LogOut,
   Pencil,
   Plus,
@@ -27,11 +26,7 @@ const EMPTY_CAR = {
   image_url: '',
 };
 
-export default function AdminView({ isAdmin, onAdminAuthChange }) {
-  const [adminLogin, setAdminLogin] = useState('');
-  const [adminPass, setAdminPass] = useState('');
-  const [loginError, setLoginError] = useState('');
-
+export default function AdminView({ onLogout }) {
   const [subTab, setSubTab] = useState('rentals');
   const [cars, setCars] = useState([]);
   const [clients, setClients] = useState([]);
@@ -69,65 +64,8 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
   };
 
   useEffect(() => {
-    if (isAdmin) loadAll();
-  }, [isAdmin]);
-
-  const handleAdminSubmit = (e) => {
-    e.preventDefault();
-    if (adminLogin.trim() === 'admin' && adminPass === 'admin123') {
-      setLoginError('');
-      setAdminLogin('');
-      setAdminPass('');
-      onAdminAuthChange(true);
-    } else {
-      setLoginError('Невірний логін або пароль адміністратора.');
-    }
-  };
-
-  if (!isAdmin) {
-    return (
-      <div className="mx-auto max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-900 text-white">
-          <Lock className="h-6 w-6" />
-        </div>
-        <h2 className="mt-4 text-center text-xl font-bold text-slate-900">Вхід для адміністратора</h2>
-        <p className="mt-1 text-center text-sm text-slate-500">
-          Доступ до керування автопарком, повернень і фінансових звітів захищено.
-        </p>
-
-        <form onSubmit={handleAdminSubmit} className="mt-6 space-y-4">
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">Логін</label>
-            <input
-              required
-              placeholder="admin"
-              value={adminLogin}
-              onChange={(e) => setAdminLogin(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-slate-600">Пароль</label>
-            <input
-              required
-              type="password"
-              placeholder="••••••••"
-              value={adminPass}
-              onChange={(e) => setAdminPass(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-            />
-          </div>
-          {loginError && <p className="text-xs text-red-600">{loginError}</p>}
-          <button
-            type="submit"
-            className="w-full rounded-xl bg-slate-900 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"
-          >
-            Увійти в адмін-панель
-          </button>
-        </form>
-      </div>
-    );
-  }
+    loadAll();
+  }, []);
 
   const handleAddCar = async (e) => {
     e.preventDefault();
@@ -217,8 +155,8 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
               onClick={() => setSubTab(id)}
               className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
                 subTab === id
-                  ? 'bg-slate-900 text-white shadow-sm'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                  ? 'bg-[#141414] text-white'
+                  : 'border border-stone-200 bg-white text-stone-700 hover:bg-stone-100'
               }`}
             >
               <Icon className="h-4 w-4" /> {label}
@@ -227,8 +165,8 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
         </div>
 
         <button
-          onClick={() => onAdminAuthChange(false)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          onClick={onLogout}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100"
         >
           <LogOut className="h-3.5 w-3.5" /> Вийти з адмінки
         </button>
@@ -239,10 +177,10 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
       )}
 
       {subTab === 'rentals' && (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+              <thead className="bg-stone-50 text-xs uppercase text-stone-500">
                 <tr>
                   <th className="px-4 py-3">#</th>
                   <th className="px-4 py-3">Клієнт</th>
@@ -254,30 +192,30 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
                   <th className="px-4 py-3 text-right">Дія</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-stone-100">
                 {rentals.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-4 py-8 text-center text-slate-400">
+                    <td colSpan={8} className="px-4 py-8 text-center text-stone-400">
                       Ще немає оформлених угод прокату.
                     </td>
                   </tr>
                 ) : (
                   rentals.map((r) => (
-                    <tr key={r.id} className="hover:bg-slate-50/60">
+                    <tr key={r.id} className="hover:bg-stone-50/70">
                       <td className="px-4 py-3 font-semibold">#{r.id}</td>
                       <td className="px-4 py-3">{r.client?.full_name || `Клієнт #${r.client_id}`}</td>
                       <td className="px-4 py-3 font-medium">
                         {r.car ? `${r.car.brand} ${r.car.model}` : `Авто #${r.car_id}`}
                       </td>
-                      <td className="px-4 py-3 text-xs text-slate-600">
+                      <td className="px-4 py-3 text-xs text-stone-600">
                         {r.issue_date} → {r.expected_return_date}
                         {r.actual_return_date && (
-                          <div className="text-slate-400">Факт: {r.actual_return_date}</div>
+                          <div className="text-stone-400">Факт: {r.actual_return_date}</div>
                         )}
                       </td>
                       <td className="px-4 py-3 text-xs">
                         {formatMoney(r.deposit_paid)}
-                        <div className={r.deposit_returned ? 'text-emerald-600' : 'text-amber-600'}>
+                        <div className={r.deposit_returned ? 'text-emerald-700' : 'text-amber-700'}>
                           {r.deposit_returned ? 'Повернуто' : r.status === 'ACTIVE' ? 'Внесено' : 'Утримано'}
                         </div>
                       </td>
@@ -286,9 +224,9 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
                         <span
                           className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
                             r.status === 'ACTIVE'
-                              ? 'bg-blue-100 text-blue-800'
+                              ? 'bg-[#141414] text-white'
                               : r.status === 'COMPLETED'
-                              ? 'bg-emerald-100 text-emerald-800'
+                              ? 'bg-emerald-100 text-emerald-900'
                               : 'bg-red-100 text-red-800'
                           }`}
                         >
@@ -304,7 +242,7 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
                               setDamageFines([]);
                               setSendToRepair(false);
                             }}
-                            className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
                           >
                             <RotateCcw className="h-3.5 w-3.5" /> Оформити повернення
                           </button>
@@ -323,36 +261,36 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
         <div className="space-y-6">
           <form
             onSubmit={handleAddCar}
-            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4"
+            className="rounded-2xl border border-stone-200 bg-white p-5 space-y-4"
           >
-            <h3 className="font-bold text-slate-900">Додати автомобіль в автопарк</h3>
+            <h3 className="font-bold text-[#141414]">Додати автомобіль в автопарк</h3>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">Марка</label>
+                <label className="mb-1 block text-xs font-medium text-stone-600">Марка</label>
                 <input
                   required
                   placeholder="напр. Audi"
                   value={newCar.brand}
                   onChange={(e) => setNewCar({ ...newCar, brand: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">Модель</label>
+                <label className="mb-1 block text-xs font-medium text-stone-600">Модель</label>
                 <input
                   required
                   placeholder="напр. Q7"
                   value={newCar.model}
                   onChange={(e) => setNewCar({ ...newCar, model: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">Тип кузова</label>
+                <label className="mb-1 block text-xs font-medium text-stone-600">Тип кузова</label>
                 <select
                   value={newCar.car_type}
                   onChange={(e) => setNewCar({ ...newCar, car_type: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
                 >
                   {['Седан', 'Кросовер', 'Хетчбек', 'Бізнес', 'Електро'].map((t) => (
                     <option key={t} value={t}>{t}</option>
@@ -360,7 +298,7 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">Рік випуску</label>
+                <label className="mb-1 block text-xs font-medium text-stone-600">Рік випуску</label>
                 <input
                   required
                   type="number"
@@ -369,11 +307,11 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
                   placeholder="напр. 2024"
                   value={newCar.year}
                   onChange={(e) => setNewCar({ ...newCar, year: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">Вартість авто ($)</label>
+                <label className="mb-1 block text-xs font-medium text-stone-600">Вартість авто ($)</label>
                 <input
                   required
                   type="number"
@@ -381,11 +319,11 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
                   placeholder="напр. 35000"
                   value={newCar.car_value}
                   onChange={(e) => setNewCar({ ...newCar, car_value: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">Ціна прокату за добу (грн)</label>
+                <label className="mb-1 block text-xs font-medium text-stone-600">Ціна прокату за добу (грн)</label>
                 <input
                   required
                   type="number"
@@ -393,11 +331,11 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
                   placeholder="напр. 2200"
                   value={newCar.daily_rate}
                   onChange={(e) => setNewCar({ ...newCar, daily_rate: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">Заставна сума (грн)</label>
+                <label className="mb-1 block text-xs font-medium text-stone-600">Заставна сума (грн)</label>
                 <input
                   required
                   type="number"
@@ -405,33 +343,33 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
                   placeholder="напр. 10000"
                   value={newCar.deposit_amount}
                   onChange={(e) => setNewCar({ ...newCar, deposit_amount: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">Фото авто (URL, опціонально)</label>
+                <label className="mb-1 block text-xs font-medium text-stone-600">Фото авто (URL, опціонально)</label>
                 <input
                   type="url"
                   placeholder="https://..."
                   value={newCar.image_url}
                   onChange={(e) => setNewCar({ ...newCar, image_url: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
                 />
               </div>
             </div>
             <div className="flex justify-end">
               <button
                 type="submit"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#141414] px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-700"
               >
                 <Plus className="h-4 w-4" /> Додати авто
               </button>
             </div>
           </form>
 
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+              <thead className="bg-stone-50 text-xs uppercase text-stone-500">
                 <tr>
                   <th className="px-4 py-3">Авто</th>
                   <th className="px-4 py-3">Тип / Рік</th>
@@ -441,18 +379,18 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
                   <th className="px-4 py-3 text-right">Дії</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-stone-100">
                 {cars.map((car) => {
                   const hasActiveRental = rentals.some((r) => r.car_id === car.id && r.status === 'ACTIVE');
                   return (
                     <tr key={car.id}>
                       <td className="px-4 py-3 font-semibold">{car.brand} {car.model}</td>
-                      <td className="px-4 py-3 text-slate-600">{car.car_type}, {car.year}</td>
+                      <td className="px-4 py-3 text-stone-600">{car.car_type}, {car.year}</td>
                       <td className="px-4 py-3 font-medium">{formatMoney(car.daily_rate)}</td>
                       <td className="px-4 py-3">{formatMoney(car.deposit_amount)}</td>
                       <td className="px-4 py-3">
                         {car.is_available ? (
-                          <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+                          <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-900">
                             Вільне
                           </span>
                         ) : hasActiveRental ? (
@@ -466,7 +404,7 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
                             </span>
                             <button
                               onClick={() => api.updateCar(car.id, { is_available: true }).then(loadAll)}
-                              className="rounded-lg bg-emerald-600 px-2 py-0.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                              className="rounded-lg bg-emerald-700 px-2 py-0.5 text-xs font-semibold text-white hover:bg-emerald-800"
                             >
                               Повернути в прокат
                             </button>
@@ -477,14 +415,14 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
                         <div className="inline-flex items-center gap-1">
                           <button
                             onClick={() => setEditCar({ ...car, image_url: car.image_url || '' })}
-                            className="rounded-lg p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"
+                            className="rounded-lg p-1.5 text-stone-400 hover:bg-stone-100 hover:text-[#141414]"
                             title="Редагувати авто"
                           >
                             <Pencil className="h-4 w-4" />
                           </button>
                           <button
                             onClick={() => handleDeleteCar(car.id)}
-                            className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                            className="rounded-lg p-1.5 text-stone-400 hover:bg-red-50 hover:text-red-600"
                             title="Видалити авто"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -501,10 +439,10 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
       )}
 
       {subTab === 'clients' && (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+              <thead className="bg-stone-50 text-xs uppercase text-stone-500">
                 <tr>
                   <th className="px-4 py-3">#</th>
                   <th className="px-4 py-3">ПІБ</th>
@@ -514,16 +452,16 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
                   <th className="px-4 py-3 text-right">Угод</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-stone-100">
                 {clients.map((cl) => {
                   const count = rentals.filter((r) => r.client_id === cl.id).length;
                   return (
-                    <tr key={cl.id} className="hover:bg-slate-50/60">
+                    <tr key={cl.id} className="hover:bg-stone-50/70">
                       <td className="px-4 py-3 font-semibold">#{cl.id}</td>
-                      <td className="px-4 py-3 font-medium text-slate-900">{cl.full_name}</td>
-                      <td className="px-4 py-3 text-slate-600">{cl.phone}</td>
-                      <td className="px-4 py-3 text-slate-600">{cl.address}</td>
-                      <td className="px-4 py-3 text-xs text-slate-500">
+                      <td className="px-4 py-3 font-medium text-[#141414]">{cl.full_name}</td>
+                      <td className="px-4 py-3 text-stone-600">{cl.phone}</td>
+                      <td className="px-4 py-3 text-stone-600">{cl.address}</td>
+                      <td className="px-4 py-3 text-xs text-stone-500">
                         {new Date(cl.created_at).toLocaleDateString('uk-UA')}
                       </td>
                       <td className="px-4 py-3 text-right font-semibold">{count}</td>
@@ -539,48 +477,48 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
       {subTab === 'reports' && occupancyReport && financialReport && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="text-xs font-medium text-slate-500">Загальна виручка</div>
-              <div className="mt-1 text-2xl font-bold text-slate-900">
+            <div className="rounded-2xl border border-stone-200 bg-white p-5">
+              <div className="text-xs font-medium text-stone-500">Загальна виручка</div>
+              <div className="mt-1 text-2xl font-bold text-[#141414]">
                 {formatMoney(financialReport.summary.total_revenue)}
               </div>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="text-xs font-medium text-slate-500">Нараховано штрафів</div>
+            <div className="rounded-2xl border border-stone-200 bg-white p-5">
+              <div className="text-xs font-medium text-stone-500">Нараховано штрафів</div>
               <div className="mt-1 text-2xl font-bold text-red-600">
                 {formatMoney(financialReport.summary.total_fines)}
               </div>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="text-xs font-medium text-slate-500">Активні застави</div>
-              <div className="mt-1 text-2xl font-bold text-indigo-600">
+            <div className="rounded-2xl border border-stone-200 bg-white p-5">
+              <div className="text-xs font-medium text-stone-500">Активні застави</div>
+              <div className="mt-1 text-2xl font-bold text-[#141414]">
                 {formatMoney(financialReport.summary.active_deposits)}
               </div>
             </div>
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="text-xs font-medium text-slate-500">Зайнятість автопарку</div>
-              <div className="mt-1 text-2xl font-bold text-emerald-600">
+            <div className="rounded-2xl border border-stone-200 bg-white p-5">
+              <div className="text-xs font-medium text-stone-500">Зайнятість автопарку</div>
+              <div className="mt-1 text-2xl font-bold text-emerald-700">
                 {occupancyReport.summary.occupancy_rate_percent}% ({occupancyReport.summary.rented_cars}/{occupancyReport.summary.total_cars})
               </div>
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <h3 className="font-bold text-slate-900">{occupancyReport.title}</h3>
+            <div className="rounded-2xl border border-stone-200 bg-white p-5">
+              <h3 className="font-bold text-[#141414]">{occupancyReport.title}</h3>
               <div className="mt-4 space-y-3">
                 {occupancyReport.by_type.map((row) => {
                   const pct = row.total ? Math.round((row.rented / row.total) * 100) : 0;
                   return (
                     <div key={row.car_type}>
                       <div className="flex justify-between text-sm">
-                        <span className="font-medium text-slate-700">{row.car_type}</span>
-                        <span className="text-slate-500">
-                          Вільні: {row.available} · У прокаті: {row.rented}
+                        <span className="font-medium text-stone-700">{row.car_type}</span>
+                        <span className="text-stone-500">
+                          Вільні: {row.available} · Зайняті/ремонт: {row.rented}
                         </span>
                       </div>
-                      <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
-                        <div className="h-full rounded-full bg-indigo-600" style={{ width: `${pct}%` }} />
+                      <div className="mt-1 h-2.5 w-full overflow-hidden rounded-full bg-stone-100">
+                        <div className="h-full rounded-full bg-emerald-700" style={{ width: `${pct}%` }} />
                       </div>
                     </div>
                   );
@@ -588,11 +526,11 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <h3 className="font-bold text-slate-900">{financialReport.title}</h3>
+            <div className="rounded-2xl border border-stone-200 bg-white p-5">
+              <h3 className="font-bold text-[#141414]">{financialReport.title}</h3>
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full text-left text-sm">
-                  <thead className="border-b border-slate-200 text-xs text-slate-500">
+                  <thead className="border-b border-stone-200 text-xs text-stone-500">
                     <tr>
                       <th className="pb-2">Авто</th>
                       <th className="pb-2">Угод</th>
@@ -600,7 +538,7 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
                       <th className="pb-2">Штрафи</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-stone-100">
                     {financialReport.cars.map((c) => (
                       <tr key={c.car_id}>
                         <td className="py-2 font-medium">{c.name}</td>
@@ -618,63 +556,63 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
       )}
 
       {editCar && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <form onSubmit={handleEditCarSubmit} className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <form onSubmit={handleEditCarSubmit} className="w-full max-w-lg rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold text-slate-900">
+              <h3 className="text-lg font-bold text-[#141414]">
                 Редагувати: {editCar.brand} {editCar.model}
               </h3>
-              <button type="button" onClick={() => setEditCar(null)} className="text-slate-400 hover:text-slate-600">
+              <button type="button" onClick={() => setEditCar(null)} className="text-stone-400 hover:text-[#141414]">
                 <X className="h-5 w-5" />
               </button>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">Марка</label>
+                <label className="mb-1 block text-xs font-medium text-stone-600">Марка</label>
                 <input
                   required
                   value={editCar.brand}
                   onChange={(e) => setEditCar({ ...editCar, brand: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">Модель</label>
+                <label className="mb-1 block text-xs font-medium text-stone-600">Модель</label>
                 <input
                   required
                   value={editCar.model}
                   onChange={(e) => setEditCar({ ...editCar, model: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">Тариф за добу (грн)</label>
+                <label className="mb-1 block text-xs font-medium text-stone-600">Тариф за добу (грн)</label>
                 <input
                   required
                   type="number"
                   value={editCar.daily_rate}
                   onChange={(e) => setEditCar({ ...editCar, daily_rate: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-600">Застава (грн)</label>
+                <label className="mb-1 block text-xs font-medium text-stone-600">Застава (грн)</label>
                 <input
                   required
                   type="number"
                   value={editCar.deposit_amount}
                   onChange={(e) => setEditCar({ ...editCar, deposit_amount: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
                 />
               </div>
               <div className="col-span-2">
-                <label className="mb-1 block text-xs font-medium text-slate-600">Посилання на фото авто (URL)</label>
+                <label className="mb-1 block text-xs font-medium text-stone-600">Посилання на фото авто (URL)</label>
                 <input
                   type="url"
                   placeholder="https://..."
                   value={editCar.image_url}
                   onChange={(e) => setEditCar({ ...editCar, image_url: e.target.value })}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                  className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
                 />
               </div>
             </div>
@@ -682,13 +620,13 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
               <button
                 type="button"
                 onClick={() => setEditCar(null)}
-                className="w-1/3 rounded-xl border border-slate-300 py-2 text-sm font-medium text-slate-700"
+                className="w-1/3 rounded-xl border border-stone-300 py-2 text-sm font-medium text-stone-700"
               >
                 Скасувати
               </button>
               <button
                 type="submit"
-                className="w-2/3 rounded-xl bg-indigo-600 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+                className="w-2/3 rounded-xl bg-emerald-700 py-2 text-sm font-semibold text-white hover:bg-emerald-800"
               >
                 Зберегти зміни
               </button>
@@ -698,29 +636,29 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
       )}
 
       {returnModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-lg rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl space-y-4">
             <div className="flex items-start justify-between">
               <div>
-                <h3 className="text-lg font-bold text-slate-900">
+                <h3 className="text-lg font-bold text-[#141414]">
                   Оформлення повернення (Угода #{returnModal.id})
                 </h3>
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-stone-500">
                   Очікувана дата: {returnModal.expected_return_date} · Застава: {formatMoney(returnModal.deposit_paid)}
                 </p>
               </div>
-              <button onClick={() => setReturnModal(null)} className="text-slate-400 hover:text-slate-600">
+              <button onClick={() => setReturnModal(null)} className="text-stone-400 hover:text-[#141414]">
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">Фактична дата повернення</label>
+              <label className="mb-1 block text-sm font-medium text-stone-700">Фактична дата повернення</label>
               <input
                 type="date"
                 value={actualDate}
                 onChange={(e) => setActualDate(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm"
               />
               {actualDate > returnModal.expected_return_date && (
                 <p className="mt-1 text-xs font-medium text-amber-700">
@@ -731,11 +669,11 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
 
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium text-slate-700">Штрафи за пошкодження / неналежний вигляд</span>
+                <span className="text-sm font-medium text-stone-700">Штрафи за пошкодження / неналежний вигляд</span>
                 <button
                   type="button"
                   onClick={() => setDamageFines([...damageFines, { reason: '', amount: '' }])}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700"
                 >
                   <Plus className="h-3.5 w-3.5" /> Додати штраф
                 </button>
@@ -751,7 +689,7 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
                       next[idx].reason = e.target.value;
                       setDamageFines(next);
                     }}
-                    className="w-2/3 rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                    className="w-2/3 rounded-lg border border-stone-300 px-3 py-1.5 text-sm"
                   />
                   <input
                     type="number"
@@ -762,7 +700,7 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
                       next[idx].amount = e.target.value;
                       setDamageFines(next);
                     }}
-                    className="w-1/3 rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
+                    className="w-1/3 rounded-lg border border-stone-300 px-3 py-1.5 text-sm"
                   />
                 </div>
               ))}
@@ -781,13 +719,13 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
             <div className="flex gap-3 pt-2">
               <button
                 onClick={() => setReturnModal(null)}
-                className="w-1/3 rounded-xl border border-slate-300 py-2 text-sm font-medium text-slate-700"
+                className="w-1/3 rounded-xl border border-stone-300 py-2 text-sm font-medium text-stone-700"
               >
                 Скасувати
               </button>
               <button
                 onClick={handleReturnSubmit}
-                className="w-2/3 rounded-xl bg-slate-900 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+                className="w-2/3 rounded-xl bg-[#141414] py-2 text-sm font-semibold text-white hover:bg-neutral-800"
               >
                 Завершити прокат
               </button>

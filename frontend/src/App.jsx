@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CarFront, LogIn, LogOut, Shield, User, X } from 'lucide-react';
+import { CarFront, Lock, LogIn, LogOut, Shield, User, X } from 'lucide-react';
 import { api } from './api/api';
 import CatalogView from './components/CatalogView';
 import ClientHistoryView from './components/ClientHistoryView';
@@ -26,6 +26,8 @@ export default function App() {
   const [authMode, setAuthMode] = useState('login');
   const [loginPhone, setLoginPhone] = useState('');
   const [regForm, setRegForm] = useState({ full_name: '', address: '', phone: '' });
+  const [adminLogin, setAdminLogin] = useState('');
+  const [adminPass, setAdminPass] = useState('');
   const [authError, setAuthError] = useState('');
 
   const saveClient = (client) => {
@@ -34,15 +36,18 @@ export default function App() {
       localStorage.setItem(CLIENT_KEY, JSON.stringify(client));
     } else {
       localStorage.removeItem(CLIENT_KEY);
+      if (activeTab === 'profile') setActiveTab('catalog');
     }
   };
 
-  const handleAdminAuthChange = (status) => {
+  const setAdminStatus = (status) => {
     setIsAdmin(status);
     if (status) {
       sessionStorage.setItem(ADMIN_KEY, 'true');
+      setActiveTab('admin');
     } else {
       sessionStorage.removeItem(ADMIN_KEY);
+      setActiveTab('catalog');
     }
   };
 
@@ -59,7 +64,7 @@ export default function App() {
       const clients = await api.getClients();
       const found = clients.find((c) => c.phone.trim() === loginPhone.trim());
       if (!found) {
-        setAuthError('Клієнта з таким номером не знайдено. Зареєструйтеся у вкладці «Реєстрація».');
+        setAuthError('Клієнта з таким номером не знайдено. Перейдіть у вкладку «Реєстрація».');
         return;
       }
       saveClient(found);
@@ -83,125 +88,182 @@ export default function App() {
     }
   };
 
+  const handleAdminLogin = (e) => {
+    e.preventDefault();
+    if (adminLogin.trim() === 'admin' && adminPass === 'admin123') {
+      setAdminLogin('');
+      setAdminPass('');
+      setAuthError('');
+      setAuthModalOpen(false);
+      setAdminStatus(true);
+    } else {
+      setAuthError('Невірний логін або пароль адміністратора.');
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm">
+    <div className="flex min-h-screen flex-col bg-[#F5F4F0] text-[#141414]">
+      <header className="sticky top-0 z-40 border-b border-stone-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+          <button
+            onClick={() => setActiveTab('catalog')}
+            className="flex items-center gap-3 text-left transition hover:opacity-85"
+          >
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#141414] text-white">
               <CarFront className="h-5 w-5" />
             </div>
             <div>
-              <div className="text-base font-bold leading-tight text-slate-900">PandaCars</div>
-              <div className="text-xs text-slate-500">Пункт прокату автомобілів</div>
+              <div className="text-lg font-extrabold tracking-tight text-[#141414]">
+                Panda<span className="text-emerald-700">Cars</span>
+              </div>
+              <div className="text-[11px] font-medium uppercase tracking-wider text-stone-500">
+                Прокат авто · Львів
+              </div>
             </div>
-          </div>
+          </button>
 
-          <nav className="flex items-center gap-1 rounded-xl bg-slate-100 p-1">
-            {[
-              { id: 'catalog', label: 'Каталог авто', icon: CarFront },
-              { id: 'profile', label: 'Мій профіль', icon: User },
-              { id: 'admin', label: 'Адмін-панель', icon: Shield },
-            ].map(({ id, label, icon: Icon }) => (
+          <div className="flex items-center gap-2.5">
+            {activeTab !== 'catalog' && (
               <button
-                key={id}
-                onClick={() => setActiveTab(id)}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-semibold transition ${
-                  activeTab === id
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
+                onClick={() => setActiveTab('catalog')}
+                className="rounded-xl border border-stone-200 bg-white px-3.5 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100"
               >
-                <Icon className="h-4 w-4" />
-                <span className="hidden sm:inline">{label}</span>
+                Каталог авто
               </button>
-            ))}
-          </nav>
+            )}
 
-          <div>
-            {currentClient ? (
+            {isAdmin && (
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setActiveTab('admin')}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                    activeTab === 'admin'
+                      ? 'bg-[#141414] text-white'
+                      : 'border border-stone-300 bg-stone-100 text-[#141414] hover:bg-stone-200'
+                  }`}
+                >
+                  <Shield className="h-3.5 w-3.5 text-emerald-500" /> Адмін-панель
+                </button>
+                <button
+                  onClick={() => setAdminStatus(false)}
+                  className="inline-flex items-center gap-1 rounded-xl border border-stone-200 px-2.5 py-2 text-xs font-medium text-stone-600 hover:bg-stone-100"
+                  title="Вийти з режиму адміністратора"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+
+            {!isAdmin && currentClient && (
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setActiveTab('profile')}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200"
+                  className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                    activeTab === 'profile'
+                      ? 'bg-[#141414] text-white'
+                      : 'border border-stone-200 bg-stone-100 text-[#141414] hover:bg-stone-200'
+                  }`}
                 >
-                  <User className="h-3.5 w-3.5 text-indigo-600" />
+                  <User className="h-3.5 w-3.5" />
                   {currentClient.full_name}
                 </button>
                 <button
                   onClick={() => saveClient(null)}
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-100"
+                  className="inline-flex items-center gap-1 rounded-xl border border-stone-200 px-2.5 py-2 text-xs font-medium text-stone-600 hover:bg-stone-100"
+                  title="Вийти з профілю"
                 >
-                  <LogOut className="h-3.5 w-3.5" /> Вийти
+                  <LogOut className="h-3.5 w-3.5" />
                 </button>
               </div>
-            ) : (
+            )}
+
+            {!isAdmin && !currentClient && (
               <button
                 onClick={() => openAuth('login')}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#141414] px-4 py-2 text-xs font-semibold text-white transition hover:bg-neutral-800"
               >
-                <LogIn className="h-3.5 w-3.5" /> Увійти / Реєстрація
+                <LogIn className="h-3.5 w-3.5" /> Увійти
               </button>
             )}
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-7 sm:px-6">
         {activeTab === 'catalog' && (
           <CatalogView currentClient={currentClient} onRequireAuth={() => openAuth('register')} />
         )}
         {activeTab === 'profile' && (
           <ClientHistoryView currentClient={currentClient} onRequireAuth={() => openAuth('login')} />
         )}
-        {activeTab === 'admin' && (
-          <AdminView isAdmin={isAdmin} onAdminAuthChange={handleAdminAuthChange} />
+        {activeTab === 'admin' && isAdmin && (
+          <AdminView onLogout={() => setAdminStatus(false)} />
         )}
       </main>
 
+      <footer className="border-t border-stone-200 bg-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-stone-500 sm:px-6">
+          <span>© 2026 PandaCars · Система обліку пункту прокату автомобілів</span>
+          {!isAdmin && (
+            <button
+              onClick={() => openAuth('admin')}
+              className="inline-flex items-center gap-1 text-stone-400 transition hover:text-[#141414]"
+            >
+              <Lock className="h-3 w-3" /> Вхід для персоналу
+            </button>
+          )}
+        </div>
+      </footer>
+
       {authModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-slate-900">
-                {authMode === 'login' ? 'Вхід клієнта' : 'Реєстрація нового клієнта'}
+              <h2 className="text-lg font-bold text-[#141414]">
+                {authMode === 'login'
+                  ? 'Вхід клієнта'
+                  : authMode === 'register'
+                  ? 'Реєстрація нового клієнта'
+                  : 'Вхід для персоналу'}
               </h2>
-              <button onClick={() => setAuthModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+              <button onClick={() => setAuthModalOpen(false)} className="text-stone-400 hover:text-[#141414]">
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode('login');
-                  setAuthError('');
-                }}
-                className={`rounded-lg py-1.5 text-sm font-semibold ${
-                  authMode === 'login' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-                }`}
-              >
-                Вхід
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode('register');
-                  setAuthError('');
-                }}
-                className={`rounded-lg py-1.5 text-sm font-semibold ${
-                  authMode === 'register' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-                }`}
-              >
-                Реєстрація
-              </button>
-            </div>
+            {authMode !== 'admin' && (
+              <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-stone-100 p-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('login');
+                    setAuthError('');
+                  }}
+                  className={`rounded-lg py-1.5 text-sm font-semibold ${
+                    authMode === 'login' ? 'bg-white text-[#141414] shadow-xs' : 'text-stone-600'
+                  }`}
+                >
+                  Вхід
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthMode('register');
+                    setAuthError('');
+                  }}
+                  className={`rounded-lg py-1.5 text-sm font-semibold ${
+                    authMode === 'register' ? 'bg-white text-[#141414] shadow-xs' : 'text-stone-600'
+                  }`}
+                >
+                  Реєстрація
+                </button>
+              </div>
+            )}
 
-            {authMode === 'login' ? (
+            {authMode === 'login' && (
               <form onSubmit={handleLogin} className="mt-4 space-y-3">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600">
+                  <label className="mb-1 block text-xs font-medium text-stone-600">
                     Номер телефону, вказаний при реєстрації
                   </label>
                   <input
@@ -209,56 +271,115 @@ export default function App() {
                     placeholder="+380671234567"
                     value={loginPhone}
                     onChange={(e) => setLoginPhone(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-[#141414] focus:outline-none"
                   />
                 </div>
                 {authError && <p className="text-xs text-red-600">{authError}</p>}
                 <button
                   type="submit"
-                  className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+                  className="w-full rounded-xl bg-[#141414] py-2.5 text-sm font-semibold text-white hover:bg-neutral-800"
                 >
                   Увійти
                 </button>
+                <div className="pt-1 text-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode('admin');
+                      setAuthError('');
+                    }}
+                    className="text-xs text-stone-400 hover:text-[#141414]"
+                  >
+                    Вхід для менеджера прокату
+                  </button>
+                </div>
               </form>
-            ) : (
+            )}
+
+            {authMode === 'register' && (
               <form onSubmit={handleRegister} className="mt-4 space-y-3">
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600">ПІБ</label>
+                  <label className="mb-1 block text-xs font-medium text-stone-600">ПІБ</label>
                   <input
                     required
                     placeholder="Іваненко Максим Олегович"
                     value={regForm.full_name}
                     onChange={(e) => setRegForm({ ...regForm, full_name: e.target.value })}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-[#141414] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600">Адреса проживання</label>
+                  <label className="mb-1 block text-xs font-medium text-stone-600">Адреса проживання</label>
                   <input
                     required
                     placeholder="м. Львів, вул. Стрийська, 45"
                     value={regForm.address}
                     onChange={(e) => setRegForm({ ...regForm, address: e.target.value })}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-[#141414] focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-600">Телефон</label>
+                  <label className="mb-1 block text-xs font-medium text-stone-600">Телефон</label>
                   <input
                     required
                     placeholder="+380..."
                     value={regForm.phone}
                     onChange={(e) => setRegForm({ ...regForm, phone: e.target.value })}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-[#141414] focus:outline-none"
                   />
                 </div>
                 {authError && <p className="text-xs text-red-600">{authError}</p>}
                 <button
                   type="submit"
-                  className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+                  className="w-full rounded-xl bg-emerald-700 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800"
                 >
                   Зареєструватися
                 </button>
+              </form>
+            )}
+
+            {authMode === 'admin' && (
+              <form onSubmit={handleAdminLogin} className="mt-4 space-y-3">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-stone-600">Логін адміністратора</label>
+                  <input
+                    required
+                    placeholder="admin"
+                    value={adminLogin}
+                    onChange={(e) => setAdminLogin(e.target.value)}
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-[#141414] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-stone-600">Пароль</label>
+                  <input
+                    required
+                    type="password"
+                    placeholder="••••••••"
+                    value={adminPass}
+                    onChange={(e) => setAdminPass(e.target.value)}
+                    className="w-full rounded-xl border border-stone-300 px-3 py-2 text-sm focus:border-[#141414] focus:outline-none"
+                  />
+                </div>
+                {authError && <p className="text-xs text-red-600">{authError}</p>}
+                <button
+                  type="submit"
+                  className="w-full rounded-xl bg-[#141414] py-2.5 text-sm font-semibold text-white hover:bg-neutral-800"
+                >
+                  Увійти в адмін-панель
+                </button>
+                <div className="pt-1 text-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode('login');
+                      setAuthError('');
+                    }}
+                    className="text-xs text-stone-500 hover:text-[#141414]"
+                  >
+                    ← Повернутися до входу клієнта
+                  </button>
+                </div>
               </form>
             )}
           </div>
