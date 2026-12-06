@@ -46,6 +46,7 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
   const [returnModal, setReturnModal] = useState(null);
   const [actualDate, setActualDate] = useState(todayISO());
   const [damageFines, setDamageFines] = useState([]);
+  const [sendToRepair, setSendToRepair] = useState(false);
 
   const loadAll = async () => {
     setError('');
@@ -190,9 +191,11 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
       await api.returnCar(returnModal.id, {
         actual_return_date: actualDate,
         damage_fines: validFines,
+        send_to_repair: sendToRepair,
       });
       setReturnModal(null);
       setDamageFines([]);
+      setSendToRepair(false);
       loadAll();
     } catch (err) {
       setError(err.message);
@@ -299,6 +302,7 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
                               setReturnModal(r);
                               setActualDate(todayISO());
                               setDamageFines([]);
+                              setSendToRepair(false);
                             }}
                             className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
                           >
@@ -438,41 +442,58 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {cars.map((car) => (
-                  <tr key={car.id}>
-                    <td className="px-4 py-3 font-semibold">{car.brand} {car.model}</td>
-                    <td className="px-4 py-3 text-slate-600">{car.car_type}, {car.year}</td>
-                    <td className="px-4 py-3 font-medium">{formatMoney(car.daily_rate)}</td>
-                    <td className="px-4 py-3">{formatMoney(car.deposit_amount)}</td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          car.is_available ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                        }`}
-                      >
-                        {car.is_available ? 'Вільне' : 'У прокаті'}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <div className="inline-flex items-center gap-1">
-                        <button
-                          onClick={() => setEditCar({ ...car, image_url: car.image_url || '' })}
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"
-                          title="Редагувати авто"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </button>
-                        <button
-                          onClick={() => handleDeleteCar(car.id)}
-                          className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                          title="Видалити авто"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                {cars.map((car) => {
+                  const hasActiveRental = rentals.some((r) => r.car_id === car.id && r.status === 'ACTIVE');
+                  return (
+                    <tr key={car.id}>
+                      <td className="px-4 py-3 font-semibold">{car.brand} {car.model}</td>
+                      <td className="px-4 py-3 text-slate-600">{car.car_type}, {car.year}</td>
+                      <td className="px-4 py-3 font-medium">{formatMoney(car.daily_rate)}</td>
+                      <td className="px-4 py-3">{formatMoney(car.deposit_amount)}</td>
+                      <td className="px-4 py-3">
+                        {car.is_available ? (
+                          <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+                            Вільне
+                          </span>
+                        ) : hasActiveRental ? (
+                          <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                            У прокаті
+                          </span>
+                        ) : (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-semibold text-red-800">
+                              На ремонті
+                            </span>
+                            <button
+                              onClick={() => api.updateCar(car.id, { is_available: true }).then(loadAll)}
+                              className="rounded-lg bg-emerald-600 px-2 py-0.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                            >
+                              Повернути в прокат
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex items-center gap-1">
+                          <button
+                            onClick={() => setEditCar({ ...car, image_url: car.image_url || '' })}
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600"
+                            title="Редагувати авто"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                          <button
+                            onClick={() => handleDeleteCar(car.id)}
+                            className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                            title="Видалити авто"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -746,6 +767,16 @@ export default function AdminView({ isAdmin, onAdminAuthChange }) {
                 </div>
               ))}
             </div>
+
+            <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2.5 text-sm text-amber-900">
+              <input
+                type="checkbox"
+                checked={sendToRepair}
+                onChange={(e) => setSendToRepair(e.target.checked)}
+                className="h-4 w-4 rounded border-amber-400"
+              />
+              <span>Відправити авто на ремонт (не повертати в каталог)</span>
+            </label>
 
             <div className="flex gap-3 pt-2">
               <button

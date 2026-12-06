@@ -166,6 +166,7 @@ class RentalService:
         rental_id: int,
         actual_return_date: date,
         damage_fines: list[FineInput],
+        send_to_repair: bool = False,
     ) -> Rental:
         """Оформлює повернення авто, нараховує штрафи (Decorator) та змінює стан угоди (State)."""
         rental = self._rental_repo.get_by_id(rental_id)
@@ -206,7 +207,7 @@ class RentalService:
         updated_rental = self._rental_repo.save(rental)
 
         car = self.get_car(rental.car_id)
-        car.is_available = True
+        car.is_available = not send_to_repair
         self._car_repo.save(car)
 
         return updated_rental

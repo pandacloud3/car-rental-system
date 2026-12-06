@@ -38,9 +38,15 @@ def create_rental(
 
 
 @router.post("/{rental_id}/return", response_model=RentalOut)
+@router.post("/{rental_id}/return", response_model=RentalOut)
 def return_car(
     rental_id: int,
     data: RentalReturnRequest,
     service: RentalService = Depends(get_rental_service),
 ):
-    return service.return_car(rental_id, data.actual_return_date, data.damage_fines)
+    return service.return_car(
+        rental_id,
+        data.actual_return_date,
+        data.damage_fines,
+        data.send_to_repair,
+    )

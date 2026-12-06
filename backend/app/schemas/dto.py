@@ -86,6 +86,7 @@ class RentalCreate(BaseModel):
 class RentalReturnRequest(BaseModel):
     actual_return_date: date
     damage_fines: list[FineInput] = []
+    send_to_repair: bool = False
 
 
 class RentalOut(BaseModel):
